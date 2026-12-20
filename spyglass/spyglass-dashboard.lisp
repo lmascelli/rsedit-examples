@@ -75,9 +75,19 @@ KEY runs COMMAND there, and so does Return on its row.")
 
 (make-mode 'spyglass-dashboard-mode)
 
+(defun spyglass--config-directory ()
+  "The directory init.lisp is in: the parent of the folder of `lisp-path'
+next to which an init.lisp is, the configuration's own lisp folder."
+  (let ((found nil))
+    (dolist (dir lisp-path)
+      (let ((parent (file-name-directory (directory-file-name (expand-file-name dir)))))
+        (if (and (not found) (file-exists-p (expand-file-name "init.lisp" parent)))
+            (setq found parent))))
+    (or found (file-name-directory (directory-file-name (car lisp-path))))))
+
 (defun spyglass-dashboard-open-init ()
   "Open init.lisp, the configuration."
-  (find-file-async (expand-file-name "init.lisp" (data-directory "config"))))
+  (find-file-async (expand-file-name "init.lisp" (spyglass--config-directory))))
 
 (defun spyglass--dashboard-recent-files ()
   "The recent files the start page lists."

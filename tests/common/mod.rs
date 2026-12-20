@@ -48,26 +48,35 @@ pub fn plugin_dir(name: &str) -> PathBuf {
 /// data directory and its default `init.lisp` into that configuration
 /// directory, which is then loaded, as at a first start.
 pub fn editor(plugin: &str) -> (Ctx, Arc<Env<Ctx>>) {
+    editor_with(&[plugin])
+}
+
+/// An editor as [`editor`] makes it, with the folders of each of PLUGINS on
+/// `lisp-path` and `theme-path`, in that order: for a plugin that needs
+/// another.
+pub fn editor_with(plugins: &[&str]) -> (Ctx, Arc<Env<Ctx>>) {
     isolate_config_for_tests();
     let (ctx, env) = create_global_env::<GapBuffer>().expect("global env");
     env.set_variable("frame-width".into(), LispExp::number(W as f64));
     env.set_variable("frame-height".into(), LispExp::number(H as f64));
     let data = PathBuf::from(std::env::var(DATA_DIR).expect("the suite's data directory"));
-    let dir = plugin_dir(plugin);
-    let mut lisp_path = vec![LispExp::string(dir.display().to_string())];
+    let dirs: Vec<PathBuf> = plugins.iter().map(|plugin| plugin_dir(plugin)).collect();
+    let mut lisp_path: Vec<LispExp<Ctx>> = dirs
+        .iter()
+        .map(|dir| LispExp::string(dir.display().to_string()))
+        .collect();
     for kind in MODULE_KINDS {
         lisp_path.push(LispExp::string(
             data.join("lisp").join(kind).display().to_string(),
         ));
     }
     env.set_variable("lisp-path".into(), LispExp::proper_list(lisp_path));
-    env.set_variable(
-        "theme-path".into(),
-        LispExp::proper_list(vec![
-            LispExp::string(dir.join("themes").display().to_string()),
-            LispExp::string(data.join("themes").display().to_string()),
-        ]),
-    );
+    let mut theme_path: Vec<LispExp<Ctx>> = dirs
+        .iter()
+        .map(|dir| LispExp::string(dir.join("themes").display().to_string()))
+        .collect();
+    theme_path.push(LispExp::string(data.join("themes").display().to_string()));
+    env.set_variable("theme-path".into(), LispExp::proper_list(theme_path));
     let init = default_init();
     eval_str(&init, &env, &ctx).unwrap_or_else(|why| panic!("loading init.lisp: {why:?}"));
     (ctx, env)

@@ -312,6 +312,8 @@ list:
   :opens     t when the action opens something in a window, so that HOW
              matters and the frame says which keys split
   :empty     what the list says when nothing matches
+  :prefixes  ((PREFIX . SOURCE) ...): while what is typed begins with PREFIX,
+             the picker is the source SOURCE, matching what follows it
 
 Defining a source again replaces it."
   (setq spyglass--sources
@@ -321,6 +323,15 @@ Defining a source again replaces it."
                   (unless (eq (car entry) name) (setq kept (cons entry kept))))
                 (reverse kept))))
   name)
+
+(defun spyglass-source (name)
+  "The options the source NAME was defined with, a property list, or nil:
+what a source of your own can start from.
+
+Example:
+  (apply 'spyglass-define-source 'mine
+         (append '(:title \"Mine\") (spyglass-source 'files)))"
+  (cdr (assq name spyglass--sources)))
 
 (defun spyglass-sources ()
   "The names of the sources defined, oldest first."
@@ -337,7 +348,9 @@ Defining a source again replaces it."
 (defconst spyglass--preview-buffer " *spyglass-preview*")
 
 (setq spyglass--active nil)          ; whether a picker is open
-(setq spyglass--source nil)          ; its source's options
+(setq spyglass--source nil)          ; its source's options, or those a prefix chose
+(setq spyglass--picked nil)          ; the options of the source opened
+(setq spyglass--query "")            ; what is typed, but the prefix that chose a source
 (setq spyglass--source-name nil)
 (setq spyglass--items nil)           ; every candidate
 (setq spyglass--total 0)
@@ -961,20 +974,42 @@ or in fundamental-mode when it is nil or fails."
 (defun spyglass--positions (text)
   "Where the letters of TEXT matched by the words typed are, each once."
   (let ((found nil))
-    (dolist (term (spyglass--terms (or spyglass--input "")))
+    (dolist (term (spyglass--terms (or spyglass--query "")))
       (dolist (at (fuzzy-match-positions term text))
         (unless (memq at found) (setq found (cons at found)))))
     found))
 
+(defun spyglass--prefix-of (input)
+  "The (PREFIX . SOURCE) of the source opened that INPUT begins with, or nil."
+  (let ((found nil))
+    (dolist (entry (spyglass--option spyglass--picked :prefixes))
+      (if (and (not found) (string-prefix-p (car entry) input)
+               (assq (cdr entry) spyglass--sources))
+          (setq found entry)))
+    found))
+
+(defun spyglass--choose-source (input)
+  "Make the source INPUT's prefix chooses the picker's, or the one opened
+when it begins with none, and return what is left of INPUT to match."
+  (let* ((found (spyglass--prefix-of input))
+         (wanted (if found (spyglass-source (cdr found)) spyglass--picked)))
+    (unless (eq wanted spyglass--source)
+      (setq spyglass--source wanted)
+      (setq spyglass--marks nil)
+      (setq spyglass--previewed 'none)
+      (spyglass--load-items))
+    (if found (substring input (length (car found))) input)))
+
 (defun spyglass--match (input)
   "Match the candidates against INPUT, the selection back on the best."
   (setq spyglass--input input)
+  (setq spyglass--query (spyglass--choose-source input))
   (setq spyglass--matches
         (cond ((spyglass--opt :live)
                (condition-case err
-                   (funcall (spyglass--opt :items) input)
+                   (funcall (spyglass--opt :items) spyglass--query)
                  (error (log (format "spyglass: items failed: %s" err)) nil)))
-              (t (spyglass--filter input spyglass--items))))
+              (t (spyglass--filter spyglass--query spyglass--items))))
   (setq spyglass--count (length spyglass--matches))
   (setq spyglass--selected 0)
   (setq spyglass--offset 0))
@@ -1085,6 +1120,7 @@ Example:
           (t
            (if spyglass--active (spyglass--close t))
            (setq spyglass--source options)
+           (setq spyglass--picked options)
            (setq spyglass--origin (current-buffer))
            (setq spyglass--source-name (if (symbolp source) source 'custom))
            (setq spyglass--marks nil)
@@ -1131,7 +1167,7 @@ the picker when the focus left it."
   "Lay an open picker out again for the frame's new size, keeping what is
 typed."
   (when spyglass--active
-    (let ((source spyglass--source)
+    (let ((source spyglass--picked)
           (name spyglass--source-name)
           (typed (spyglass--typed)))
       (spyglass--close nil)

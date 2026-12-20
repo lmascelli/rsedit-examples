@@ -35,20 +35,23 @@ directory of the current buffer."
 (defun spyglass--files-poll ()
   "While the files of the root are still being listed, show those found so
 far, and look again soon."
-  (when (and spyglass--active (eq spyglass--source-name 'files))
+  (when (and spyglass--active (eq (spyglass--opt :items) spyglass--files-items))
     (spyglass-refresh)
     (if (eq (car (project--index spyglass--files-root)) 'walking)
         (run-with-idle-timer 0.3 nil 'spyglass--files-poll))))
 
+(setq spyglass--files-items
+      (lambda ()
+        (setq spyglass--files-root (spyglass--files-root))
+        (let ((index (project--index spyglass--files-root)))
+          (if (eq (car index) 'walking)
+              (run-with-idle-timer 0.3 nil 'spyglass--files-poll))
+          (nth 1 index))))
+
 (spyglass-define-source 'files
   :opens t
   :title "Find Files"
-  :items (lambda ()
-           (setq spyglass--files-root (spyglass--files-root))
-           (let ((index (project--index spyglass--files-root)))
-             (if (eq (car index) 'walking)
-                 (run-with-idle-timer 0.3 nil 'spyglass--files-poll))
-             (nth 1 index)))
+  :items spyglass--files-items
   :truncate 'left
   :icon 'spyglass-file-icon
   :preview (lambda (path) (list 'file (expand-file-name path spyglass--files-root)))

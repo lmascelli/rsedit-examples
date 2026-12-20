@@ -4,6 +4,7 @@ A collection of examples of plugins for rsedit
 | Plugin | What it does |
 | --- | --- |
 | [`spyglass`](spyglass) | Fuzzy pickers in framed floating windows with a live preview, a start page and a theme |
+| [`studio`](studio) | The look and the keys of the graphical workbench editors: an explorer, a terminal panel, a tab for each file, Quick Open, a dark theme (needs `spyglass`) |
 
 ## Installing a plugin
 

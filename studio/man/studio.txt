@@ -1,0 +1,277 @@
+NAME
+    studio - the editor dressed and driven as the workbench editors are
+
+SYNOPSIS
+    (studio-mode &optional ARG)
+    (studio-global-keys-mode &optional ARG)
+    (studio-global-edit-keys-mode &optional ARG)
+    (studio-welcome-at-startup)
+    (studio-welcome)
+    (studio-welcome-choose)
+    (studio-welcome-next)
+    (studio-welcome-previous)
+    (studio-quick-open)
+    (studio-command-palette)
+    (studio-goto-symbol)
+    (studio-goto-line)
+    (studio-toggle-explorer)
+    (studio-focus-explorer)
+    (studio-focus-editor)
+    (studio-explorer-show &optional FOCUS)
+    (studio-explorer-hide)
+    (studio-explorer-activate)
+    (studio-explorer-expand)
+    (studio-explorer-collapse)
+    (studio-explorer-refresh)
+    (studio-toggle-panel)
+    (studio-new-terminal)
+    (studio-panel-show &optional FOCUS)
+    (studio-panel-hide)
+    (studio-open-folder FOLDER)
+    (studio-open-settings)
+    (studio-keyboard-shortcuts)
+    (studio-reset-zoom)
+    (studio-new-file)
+    (studio-save)
+    (studio-save-as)
+    (studio-close-editor)
+    (studio-copy)
+    (studio-cut)
+    (studio-paste)
+    (studio-select-all)
+    (studio-select-line)
+    (studio-add-next-occurrence)
+    (studio-select-all-occurrences)
+    (studio-escape)
+    (studio-home)
+    (studio-backspace)
+    (studio-delete)
+    (studio-tab)
+    (studio-indent)
+    (studio-outdent)
+    (studio-delete-line)
+    (studio-copy-line-up)
+    (studio-copy-line-down)
+    (studio-toggle-word-wrap)
+    (studio-untitled-p &optional BUFFER)
+    (studio-key-label KEY)
+    (studio-run-underneath KEY)
+    studio-keys
+    studio-edit-keys
+    studio-global-keys
+    studio-theme
+    studio-mode-line-format
+    studio-settings
+    studio-global-modes
+    studio-menus
+    studio-explorer-width
+    studio-explorer-folder
+    studio-explorer-hidden
+    studio-panel-height
+    studio-tab-per-editor
+    studio-replacing-commands
+    studio-welcome-items
+    studio-welcome-recent
+
+DESCRIPTION
+    studio is a plugin. It makes the editor look and behave as the
+    graphical workbench editors do. They have a file tree on the left, a
+    terminal along the bottom and a tab for each file. Their keys are
+    those of the desktop: C-c copies, C-v pastes, C-s saves, C-z undoes.
+
+    `studio-mode' turns all of it on, and off. Turned on, it takes:
+
+    - its keys, in two minor modes: studio-keys-mode, in the buffers to
+      edit and in the listings, and studio-edit-keys-mode, in the buffers
+      to edit only;
+    - the theme studio-dark: a charcoal page and a blue status line;
+    - a status line with the project and the findings on the left, the
+      line, the column, the coding and the mode on the right;
+    - the tab bar, always shown, each tab named after its file;
+    - line numbers, the current line lit up and brackets that close
+      themselves, in every buffer, and no whitespace marks;
+    - the menus Selection, View, Go and Terminal, and more entries in
+      File and Help.
+
+    Turned off, it puts back every key, setting, mode and menu it
+    changed. The keys of the editor's own come back as they were.
+
+INSTALLING
+    The plugin is the folder studio of the rsedit-examples repository.
+    It needs spyglass, the folder next to it: link both into the plugins
+    folder of the data directory, and load studio from init.lisp:
+
+        ln -s ~/src/rsedit-examples/spyglass ~/.local/share/rsedit/plugins/
+        ln -s ~/src/rsedit-examples/studio ~/.local/share/rsedit/plugins/
+
+        (require 'studio)
+        (spyglass-mode 1)
+        (studio-mode 1)
+        (studio-welcome-at-startup)
+
+    `spyglass-mode' is optional: it gives the pickers the editor's own
+    keys too, such as M-x.
+
+THE WORKBENCH
+    C-b shows the explorer on the left, `studio-explorer-width' columns
+    wide, and closes it. It lists the folder Open Folder chose, or else
+    the project of the file being edited, or its directory. Folders come
+    first; the names of `studio-explorer-hidden' are left out. The file
+    being edited is lit up, and the folders above it opened.
+
+    In the explorer, Return, Space or a click opens a folder, or closes
+    it, or opens a file in the editor. Right opens a folder, Left closes
+    it or goes to the folder above, g reads the folders again.
+
+    C-` or C-j shows the panel, a terminal `studio-panel-height' rows
+    high, and goes to it. From the terminal, the same key closes the
+    panel. The terminal passes those keys and F1 on to the editor.
+
+    Each file opened goes in a tab of its own, named after it; a file
+    open in a tab already brings that tab up. The Welcome page and
+    *scratch* give their place to the first file. Closing a file closes
+    its tab, while another is left. The explorer and the panel show in
+    every tab, or in none. `studio-tab-per-editor' nil keeps the tabs as
+    they are.
+
+QUICK OPEN
+    C-p opens Quick Open, a spyglass picker on the files of the project.
+    What is typed after > is matched against the commands instead, after
+    @ against the definitions of the file, and after : it is the number
+    of a line to go to. The command palette (C-S-p, F1), Go to Symbol
+    (C-S-o) and Go to Line (C-g) are Quick Open with the prefix typed.
+
+EDITING
+    With nothing selected, copy and cut take the whole line, and a line
+    so copied is pasted above the line point is on. What is typed,
+    pasted or deleted takes the place of the selection; the commands of
+    `studio-replacing-commands' do. Home goes to the first character of
+    the line that is not a blank, and then to its start. Tab and S-Tab
+    shift the lines of a selection by an indentation step.
+
+    C-d selects the word at point; pressed again, it adds a cursor at the
+    next place the same text is. C-S-l puts a cursor at each of them.
+    Escape takes away the cursors, then the selection.
+
+    C-n opens a buffer Untitled-N; C-s asks for its file. C-w closes the
+    editor, asking first for a file with unsaved changes. An untitled
+    buffer with changes is closed at a second C-w.
+
+    Where the major mode binds Backspace, Delete or Tab, studio runs its
+    binding: `studio-run-underneath' runs what a key would run without
+    studio-edit-keys-mode.
+
+THE WELCOME PAGE
+    `studio-welcome' shows how to start: New File, Open File, Open Folder,
+    Quick Open, the palette, the settings and the keys, each with its key
+    as the workbench editors write it, and the files opened last. Return
+    or a click follows a line, a digit opens a recent file.
+    `studio-welcome-at-startup' shows it when the editor starts with no
+    file to open.
+
+THE TERMINAL'S KEYS
+    A terminal that speaks only the old protocol cannot send some keys.
+    It sends C-/ as C-7, C-\ as C-4 and C-] as C-5: studio binds both.
+    It sends C-` as C-<space>, which is completion: C-j opens the panel
+    there. It sends C-S- with a letter as C- alone: C-S-p is C-p, Quick
+    Open, where > gives the palette all the same, and F1 opens it. C-0
+    and C-1 may not reach the editor; a click goes to the explorer then.
+    A terminal of the kitty protocol, and the window front end, send
+    every key.
+
+LIMITS
+    C-x, C-c, C-h and C-k are keys of their own in the buffers to edit,
+    so the editor's sequences that begin with them are not there; M-x,
+    the menus and the palette still reach every command. The prompts
+    keep the editor's keys: C-g still cancels one. The explorer and the
+    panel have a status line, as every window has. The status line is
+    the same for all the windows of the frame.
+
+    A language module draws its faces as it ships them when it loads,
+    the first time a file of it is opened. While studio-mode is on, the
+    faces of the theme in force are drawn again then.
+
+EXAMPLES
+    The editor's own theme and status line, studio's keys and workbench:
+
+        (setq studio-theme nil)
+        (setq studio-mode-line-format mode-line-format)
+        (studio-mode 1)
+
+    A wider explorer, which leaves out the build folders, and a lower
+    panel:
+
+        (setq studio-explorer-width 40)
+        (setq studio-explorer-hidden
+              (append studio-explorer-hidden '("target/" "node_modules/")))
+        (setq studio-panel-height 8)
+
+    Another key of your own, before the mode is turned on:
+
+        (define-key 'studio-keys-mode "C-k C-b" 'buffer-list)
+
+KEYS
+    C-n                 studio-new-file
+    C-o                 find-file
+    C-k C-o             studio-open-folder
+    C-s                 studio-save
+    C-S-s               studio-save-as
+    C-k s               save-some-buffers
+    C-w, C-<f4>         studio-close-editor
+    C-q                 quit
+    C-,                 studio-open-settings
+    C-<next>, C-<prior> tab-next, tab-previous
+    C-z                 undo
+    C-y, C-S-z          redo
+    C-x, C-c, C-v       studio-cut, studio-copy, studio-paste
+    C-a                 studio-select-all
+    C-l                 studio-select-line
+    C-d                 studio-add-next-occurrence
+    C-S-l               studio-select-all-occurrences
+    C-f, F3, S-F3       isearch-forward, isearch-backward
+    C-h                 query-replace
+    C-S-f, C-S-h        project-grep
+    C-/, C-7            comment-line
+    C-S-k               studio-delete-line
+    M-<up>, M-<down>    move-line-up, move-line-down
+    M-S-<up>, M-S-<down> studio-copy-line-up, studio-copy-line-down
+    C-<ret>, C-S-<ret>  open-line-below, open-line-above
+    C-], C-5            studio-indent
+    Tab, S-Tab          studio-tab, studio-outdent
+    M-z                 studio-toggle-word-wrap
+    C-{, C-}            fold-close, fold-open
+    C-k C-l             fold-toggle
+    C-k C-0, C-k C-j    fold-all, unfold-all
+    C-<left>, C-<right> backward-word, forward-word
+    C-<backspace>       backward-kill-word
+    C-<delete>          kill-word
+    C-<space>           completion-at-point
+    C-S-<space>         lsp-signature-help
+    F12, S-F12          lsp-find-definition, lsp-find-references
+    F2                  lsp-rename
+    M-<left>            lsp-go-back
+    C-.                 lsp-code-action
+    M-S-f               lsp-format-buffer
+    C-k C-i             lsp-hover
+    F8, S-F8            next-error, previous-error
+    C-p, C-e            studio-quick-open
+    C-S-p, F1           studio-command-palette
+    C-S-o               studio-goto-symbol
+    C-g                 studio-goto-line
+    C-t                 lsp-workspace-symbols
+    C-r                 find-recent-file
+    C-b                 studio-toggle-explorer
+    C-S-e, C-0          studio-focus-explorer
+    C-1                 studio-focus-editor
+    C-`, C-j            studio-toggle-panel
+    C-~                 studio-new-terminal
+    C-\, C-4            split-window-right
+    C-S-m               findings-list
+    C-k C-t             spyglass-themes
+    C-k C-s             studio-keyboard-shortcuts
+    C-=, C--            text-scale-increase, text-scale-decrease
+    Home                studio-home
+    Escape              studio-escape
+
+SEE ALSO
+    spyglass, plugins, tabs, windows, term, multiple-cursors, themes

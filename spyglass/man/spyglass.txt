@@ -18,6 +18,7 @@ SYNOPSIS
     (spyglass-mode &optional ARG)
     (spyglass-pick SOURCE &optional INITIAL)
     (spyglass-define-source NAME &rest OPTIONS)
+    (spyglass-source NAME)
     (spyglass-selected)
     (spyglass-refresh)
     (spyglass-setup-keys &optional PREFIX)
@@ -212,6 +213,12 @@ WRITING A PICKER
                     unanswered
         :truncate   left, to cut a long candidate at its start
         :empty      what the list says when nothing matches
+        :prefixes   ((PREFIX . SOURCE) ...): while what is typed begins
+                    with PREFIX, the picker is the source SOURCE, matching
+                    what follows the prefix
+
+    `spyglass-source' gives the options a source was defined with, for a
+    source of your own to start from: with `apply', as below.
 
     The functions run in the buffer the picker was opened from, which
     `spyglass-origin' names. `spyglass-open-file' and
@@ -257,6 +264,13 @@ EXAMPLES
           :preview (lambda (name) (list 'text (concat "A shade of " name)))
           :action (lambda (name how) (insert name)))
         (spyglass-pick 'colours)
+
+    The files of the project, but with > the commands, as one picker:
+
+        (apply 'spyglass-define-source 'everything
+               (append '(:title "Everything" :prefixes ((">" . commands)))
+                       (spyglass-source 'files)))
+        (spyglass-pick 'everything)
 
 KEYS
     C-c f f                 spyglass-find-files
