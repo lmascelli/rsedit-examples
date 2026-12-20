@@ -8,13 +8,16 @@
 
 (require 'spyglass-core)
 (require 'spyglass-sources)
+(require 'spyglass-search)
 (require 'spyglass-dashboard)
 
 (defvar spyglass-replace-commands
   '((switch-to-buffer-prompt . spyglass-buffers)
     (find-recent-file . spyglass-recent-files)
     (project-find-file . spyglass-find-files)
-    (occur . spyglass-lines)
+    (occur . spyglass-occur)
+    (grep . spyglass-grep)
+    (project-grep . spyglass-grep)
     (imenu . spyglass-definitions)
     (command-execute-prompt . spyglass-commands)
     (describe-function . spyglass-describe-function)

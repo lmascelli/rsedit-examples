@@ -291,29 +291,12 @@ separator is a directory."
 
 (defun spyglass-define-source (name &rest options)
   "Define the source NAME, a symbol, for `spyglass-pick'. OPTIONS is a property
-list:
+list; the manual page spyglass, WRITING A PICKER, says what each one does:
 
-  :title     the title of the prompt, a string
-  :items     a function of no arguments returning the candidates: strings, or
-             (TEXT . DATA) pairs whose TEXT is matched and shown
-  :live      when t, :items takes what is typed instead, and its answer is
-             shown as it is, unfiltered
-  :annotate  a function of a candidate returning a string for its right edge
-  :icon      a function of a candidate returning (GLYPH . FACE), or nil
-  :preview   a function of a candidate returning what the preview shows:
-             (file PATH [LINE]), (buffer NAME [LINE]), (text STRING [MODE
-             [TITLE]]), MODE a mode or (MODE FEATURE),
-             or nil
-  :action    a function of a candidate and HOW -- default, below, right or
-             tab -- that does what the picker was opened for
-  :on-move   a function of the candidate newly selected, or of nil
-  :on-cancel a function of no arguments, when the picker closes unanswered
-  :truncate  left, to cut a long candidate at its start rather than its end
-  :opens     t when the action opens something in a window, so that HOW
-             matters and the frame says which keys split
-  :empty     what the list says when nothing matches
-  :prefixes  ((PREFIX . SOURCE) ...): while what is typed begins with PREFIX,
-             the picker is the source SOURCE, matching what follows it
+  :items     a function returning the candidates: strings or (TEXT . DATA)
+  :live      t: :items takes what is typed, and its answer is shown unfiltered
+  :title :annotate :icon :preview :action :on-move :on-cancel
+  :truncate :opens :empty :highlight :prefixes
 
 Defining a source again replaces it."
   (setq spyglass--sources
@@ -669,13 +652,12 @@ or it fails."
       (spyglass--emit (spyglass--spaces (- 2 (string-width (car icon)))) nil))
     (let ((text-start (point)))
       (insert shown)
-      (unless (spyglass--opt :live)
-        (dolist (at (spyglass--positions text))
-          (let ((on (+ at shift)))
-            (if (and (>= on (if (eq shift 0) 0 1)) (< on (length shown)))
-                (spyglass--overlay (+ text-start on) (+ text-start on 1)
-                                   (if selected (spyglass--on-selection 'spyglass-match) 'spyglass-match)
-                                   40))))))
+      (dolist (at (spyglass--matched item text))
+        (let ((on (+ at shift)))
+          (if (and (>= on (if (eq shift 0) 0 1)) (< on (length shown)))
+              (spyglass--overlay (+ text-start on) (+ text-start on 1)
+                                 (if selected (spyglass--on-selection 'spyglass-match) 'spyglass-match)
+                                 40)))))
     ;; Cells, not characters, are what is padded: wide letters count two.
     (insert (spyglass--spaces (- width lead (string-width shown) (string-width note) 1)))
     (spyglass--emit note (if selected (spyglass--on-selection 'spyglass-annotation) 'spyglass-annotation) 30)
@@ -707,7 +689,8 @@ or it fails."
              (upside-down (eq spyglass-prompt-position 'bottom))
              (shown (min rows (- spyglass--count spyglass--offset))))
         (if (= spyglass--count 0)
-            (let ((empty (spyglass--opt :empty "No matches")))
+            (let ((empty (let ((said (spyglass--opt :empty "No matches")))
+                           (if (stringp said) said (or (funcall said) "No matches")))))
               (dotimes (row (floor (/ rows 2))) (insert "\n"))
               (insert (spyglass--spaces (floor (/ (- width (string-width empty)) 2))))
               (spyglass--emit empty 'spyglass-empty))
@@ -977,6 +960,22 @@ or in fundamental-mode when it is nil or fails."
     (dolist (term (spyglass--terms (or spyglass--query "")))
       (dolist (at (fuzzy-match-positions term text))
         (unless (memq at found) (setq found (cons at found)))))
+    found))
+
+(defun spyglass--matched (item text)
+  "Where the letters of TEXT, ITEM's, to draw as matched are: the letters
+the words typed matched, or, where they match nothing -- a live source, or
+nothing typed -- the spans the source's :highlight gives."
+  (let ((found (if (and (not (spyglass--opt :live))
+                        (not (string= (or spyglass--query "") "")))
+                   (spyglass--positions text)
+                   nil)))
+    (when (and (null found) (spyglass--opt :highlight))
+      (dolist (span (spyglass--call :highlight item))
+        (let ((at (car span)))
+          (while (< at (min (cdr span) (length text)))
+            (setq found (cons at found))
+            (setq at (+ at 1))))))
     found))
 
 (defun spyglass--prefix-of (input)

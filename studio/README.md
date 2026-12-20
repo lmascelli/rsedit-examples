@@ -13,13 +13,16 @@ editor look and behave like the graphical workbench editors:
 - **a tab for each file**, named after it;
 - **Quick Open** on `C-p`: the project's files, `>` for commands (the
   palette, also on `C-S-p` and `F1`), `@` for symbols, `:` for a line;
+- **search across files** on `C-S-f`, as you type, the matching lines in a
+  picker with a preview, then `F4`/`S-F4` to the next and previous one;
 - **the theme `studio-dark`**, a blue status line with `Ln, Col` on the
   right, the menus Selection, View, Go and Terminal, and a Welcome page.
 
 `studio-mode` turns all of it on and off; turned off, it gives back every
 key and setting it took.
 
-Quick Open is a picker of [spyglass](../spyglass), which studio needs.
+Quick Open and the search are pickers of [spyglass](../spyglass), which
+studio needs.
 
 ## Installing
 

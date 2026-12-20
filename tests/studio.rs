@@ -341,6 +341,8 @@ fn quick_open_turns_into_the_picker_its_prefix_names() {
     assert!(title("rea").starts_with("\"Quick Open"));
 }
 
+/// A language's module names its faces as it loads, after the theme: the
+/// editor leaves the ones the theme names as the theme says.
 #[test]
 fn the_theme_holds_when_a_language_names_its_faces() {
     let (ctx, env) = studio();

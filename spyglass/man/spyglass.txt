@@ -7,6 +7,9 @@ SYNOPSIS
     (spyglass-recent-files)
     (spyglass-buffers)
     (spyglass-lines)
+    (spyglass-grep)
+    (spyglass-occur)
+    (spyglass-results &optional PREFIX)
     (spyglass-definitions)
     (spyglass-commands)
     (spyglass-help)
@@ -39,6 +42,9 @@ SYNOPSIS
     spyglass-adapt-to-theme
     spyglass-prefix
     spyglass-replace-commands
+    spyglass-grep-delay
+    spyglass-grep-regexp
+    spyglass-results-limit
     spyglass-dashboard-items
     spyglass-dashboard-logo
 
@@ -77,6 +83,11 @@ THE PICKERS
         C-c f r    spyglass-recent-files    the files opened before
         C-c f b    spyglass-buffers         the buffers
         C-c f l    spyglass-lines           the lines of this buffer
+        C-c f g    spyglass-grep            the files searched as you type
+        C-c f o    spyglass-occur           the lines of this buffer that
+                                            contain what is typed
+        C-c f e    spyglass-results         the places of a list: a search's,
+                                            a compilation's
         C-c f d    spyglass-definitions     its definitions, as imenu has them
         C-c f x    spyglass-commands        every command, its keys beside it
         C-c f h    spyglass-help            the functions and the variables
@@ -94,7 +105,9 @@ THE PICKERS
         switch-to-buffer-prompt    spyglass-buffers            C-x b
         find-recent-file           spyglass-recent-files       M-g r
         project-find-file          spyglass-find-files         C-x p f
-        occur                      spyglass-lines              M-s o
+        occur                      spyglass-occur              M-s o
+        grep                       spyglass-grep               M-s g
+        project-grep               spyglass-grep               C-x p g
         imenu                      spyglass-definitions        M-g i
         command-execute-prompt     spyglass-commands           M-x
         describe-function          spyglass-describe-function  C-h f
@@ -115,6 +128,32 @@ THE PICKERS
     The list of files is the project's index, as C-x p f has it: while it
     is still being made the picker shows what has been found so far and
     looks again until the walk ends.
+
+SEARCHING
+    spyglass-grep searches the files under the project's root, or under
+    the directory of this buffer, for what is typed, once typing has
+    stopped for `spyglass-grep-delay' seconds, and lists each line that
+    contains it, as path:line: text, the match lit up and the file shown
+    at that line in the preview. The search runs as M-s g's does, in the
+    background: the list fills in as the files are read. A region on one
+    line is what is searched for first.
+
+    spyglass-occur does the same with the lines of this buffer, at every
+    key. With `spyglass-grep-regexp' set, what is typed in either is a
+    regular expression.
+
+    What the picker lists is a list of places of the editor's own, a
+    buffer as M-s g makes one: Return goes to the place chosen, marks its
+    line, and leaves the list the one M-g n and M-g p walk, from there. A
+    picker closed with Escape leaves no list behind, and M-g n walks the
+    one it walked before.
+
+    spyglass-results opens a picker on the list M-g n walks, whichever
+    command made it -- a search, a compilation -- matched as any
+    picker is, by what is typed. With a prefix argument, or with no list
+    walked, it first offers every list there is. A list still filling is
+    followed. A line that matches twice is listed once, and a picker
+    lists `spyglass-results-limit' places at most.
 
 KEYS IN A PICKER
         <down>  C-n  C-j    select the next candidate
@@ -212,7 +251,12 @@ WRITING A PICKER
         :on-cancel  a function of no arguments, for a picker closed
                     unanswered
         :truncate   left, to cut a long candidate at its start
-        :empty      what the list says when nothing matches
+        :empty      what the list says when nothing matches, or a function
+                    of no arguments returning it
+        :highlight  a function of a candidate: the spans (START . END) of
+                    its text drawn as matched where what is typed matches
+                    nothing there, as in a live source's, or nothing is
+                    typed yet
         :prefixes   ((PREFIX . SOURCE) ...): while what is typed begins
                     with PREFIX, the picker is the source SOURCE, matching
                     what follows the prefix
@@ -256,6 +300,12 @@ EXAMPLES
           (setq spyglass-replace-commands (reverse kept)))
         (spyglass-mode 1)
 
+    Searches that take what is typed as a regular expression, and start
+    once typing has stopped for half a second:
+
+        (setq spyglass-grep-regexp t)
+        (setq spyglass-grep-delay 0.5)
+
     A picker of the colours, which writes the one chosen at point:
 
         (spyglass-define-source 'colours
@@ -277,6 +327,9 @@ KEYS
     C-c f r                 spyglass-recent-files
     C-c f b                 spyglass-buffers
     C-c f l                 spyglass-lines
+    C-c f g                 spyglass-grep
+    C-c f o                 spyglass-occur
+    C-c f e                 spyglass-results
     C-c f d                 spyglass-definitions
     C-c f x                 spyglass-commands
     C-c f h                 spyglass-help
@@ -285,4 +338,5 @@ KEYS
     C-c f s                 spyglass
 
 SEE ALSO
-    plugins, completion, minibuffer, windows, themes, project, session
+    plugins, completion, minibuffer, windows, themes, project, session,
+    searching

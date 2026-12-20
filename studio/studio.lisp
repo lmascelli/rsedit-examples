@@ -57,7 +57,8 @@ buffer to edit, or off in all of them.")
     ("C-d" studio-add-next-occurrence) ("C-S-l" studio-select-all-occurrences)
     ;; Find and replace
     ("C-f" isearch-forward) ("<f3>" isearch-forward) ("S-<f3>" isearch-backward)
-    ("C-h" query-replace) ("C-S-f" project-grep) ("C-S-h" project-grep)
+    ("C-h" query-replace) ("C-S-f" spyglass-grep) ("C-S-h" project-grep)
+    ("<f4>" next-error) ("S-<f4>" previous-error)
     ;; Lines
     ("C-/" comment-line) ("C-7" comment-line) ("C-S-k" studio-delete-line)
     ("M-<up>" move-line-up) ("M-<down>" move-line-down)
@@ -169,6 +170,7 @@ left; the line, the column, the coding and the mode on the right.")
     (("View" "Command Palette...") studio-command-palette)
     (("View" "--") nil)
     (("View" "Explorer") studio-toggle-explorer)
+    (("View" "Search") spyglass-grep)
     (("View" "Problems") findings-list)
     (("View" "Terminal") studio-toggle-panel)
     (("View" "-- ") nil)
@@ -187,6 +189,7 @@ left; the line, the column, the coding and the mode on the right.")
     (("Go" "-- ") nil)
     (("Go" "Next Problem") next-error)
     (("Go" "Previous Problem") previous-error)
+    (("Go" "Go to Result...") spyglass-results)
     (("Terminal" "New Terminal") studio-new-terminal)
     (("Terminal" "Toggle Terminal") studio-toggle-panel)
     (("Help" "Welcome") studio-welcome)
@@ -300,21 +303,6 @@ they ran."
   "Make the buffer of the selected tab its editor, when it is one."
   (let ((name (window-buffer (studio--editor-window))))
     (if (studio--editor-buffer-p name) (studio--claim name))))
-
-;; A language module names its faces with `define-face' as it loads, the
-;; first time a file of it is opened, and that draws them as it ships them even
-;; where the theme in force says otherwise: the theme's word is put back.
-(setq studio--modes-seen nil)
-
-(defun studio--keep-theme ()
-  "Draw the faces of the theme in force as it says again, the first time a
-buffer has its major mode."
-  (when (and studio--on current-theme (not (memq (major-mode) studio--modes-seen)))
-    (setq studio--modes-seen (cons (major-mode) studio--modes-seen))
-    (dolist (entry (get (theme--symbol current-theme) 'faces))
-      (set-face (nth 0 entry) (nth 1 entry) (nth 2 entry) (nth 3 entry)))))
-
-(add-hook nil "major-mode-hook" 'studio--keep-theme)
 
 (defcommand studio-mode (&optional arg) ("P")
   "Turn on, or off, the workbench: its keys, as `studio-keys' lists, its

@@ -11,6 +11,10 @@ the dashboards); the code is the editor's own Lisp.
   the prompt's frame counts the matches. Files of the project, recent files,
   buffers, lines, definitions, commands, help, manual pages, and themes, the
   whole editor redrawn as you move through them.
+- **Search.** The files of the project searched as you type, the lines of
+  this buffer that match, and any list of places -- a search's, a
+  compilation's -- each match lit up and shown in its file; the list is the
+  editor's own, so `M-g n` walks it once the picker has closed.
 - **A start page.** The editor's name in a gradient of the theme's colours,
   the pickers one letter away and the last files one digit away.
 - **Colours from the theme.** The frames, titles and selection take their
@@ -34,7 +38,7 @@ Then, in `init.lisp`:
 ```
 
 `spyglass-mode` also gives the keys of the editor's own commands to the
-pickers that stand for them -- C-x b, M-x, C-h f, C-x p f and the others
+pickers that stand for them -- C-x b, M-x, C-h f, C-x p f, M-s g and the others
 `spyglass-replace-commands` lists -- and gives them back when turned off.
 
 Everything else -- the keys, the layouts, the faces and how to write a

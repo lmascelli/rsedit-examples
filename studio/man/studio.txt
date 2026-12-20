@@ -187,10 +187,6 @@ LIMITS
     panel have a status line, as every window has. The status line is
     the same for all the windows of the frame.
 
-    A language module draws its faces as it ships them when it loads,
-    the first time a file of it is opened. While studio-mode is on, the
-    faces of the theme in force are drawn again then.
-
 EXAMPLES
     The editor's own theme and status line, studio's keys and workbench:
 
@@ -230,7 +226,8 @@ KEYS
     C-S-l               studio-select-all-occurrences
     C-f, F3, S-F3       isearch-forward, isearch-backward
     C-h                 query-replace
-    C-S-f, C-S-h        project-grep
+    C-S-f               spyglass-grep, the files searched as you type
+    C-S-h               project-grep, the list of matches in a window
     C-/, C-7            comment-line
     C-S-k               studio-delete-line
     M-<up>, M-<down>    move-line-up, move-line-down
@@ -253,7 +250,8 @@ KEYS
     C-.                 lsp-code-action
     M-S-f               lsp-format-buffer
     C-k C-i             lsp-hover
-    F8, S-F8            next-error, previous-error
+    F4, F8              next-error
+    S-F4, S-F8          previous-error
     C-p, C-e            studio-quick-open
     C-S-p, F1           studio-command-palette
     C-S-o               studio-goto-symbol
