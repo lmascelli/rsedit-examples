@@ -1,0 +1,16 @@
+# Tests of the plugins in this repository, run against the editor's core as a
+# library: `cargo test`. The plugins themselves are the folders beside this
+# file and need no building.
+[package]
+name = "rsedit-examples"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dev-dependencies]
+rsedit_core = { git = "https://github.com/lmascelli/rsedit", branch = "main" }
+risp = { git = "https://github.com/lmascelli/risp.git", branch = "main" }
