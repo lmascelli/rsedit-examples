@@ -181,43 +181,68 @@ it is in none, by any part of its path, in a picker with a preview."
   :annotate (lambda (item) (cdr item))
   :preview (lambda (item)
              (list 'text (string-join (help--function-lines (car item)) "\n") nil (car item)))
-  :action (lambda (item how) (execute-extended-command (car item))))
+  :action (lambda (item how) (execute-extended-command (car item) spyglass--command-prefix)))
 
-(defcommand spyglass-commands () nil
+(setq spyglass--command-prefix nil) ; the prefix argument typed before the picker
+
+(defcommand spyglass-commands (&optional prefix) ("P")
   "Run a command chosen in a picker, its keys beside it and its
-documentation in the preview."
+documentation in the preview. A prefix argument typed before is the
+command's, as with M-x."
+  (setq spyglass--command-prefix prefix)
   (spyglass-pick 'commands))
 
 ;; ---------------------------------------------------------------------------
 ;; Help
 ;; ---------------------------------------------------------------------------
 
-(spyglass-define-source 'help
-  :title "Help"
-  :items (lambda ()
-           (append (mapcar (lambda (name) (cons name 'function)) (all-functions))
-                   (mapcar (lambda (name) (cons name 'variable)) (all-variables))))
-  :icon (lambda (item)
-          (if (eq (cdr item) 'function)
-              (spyglass-icon "ƒ" "" 'spyglass-icon-lisp)
-              (spyglass-icon "ν" "" 'spyglass-icon-config)))
-  :annotate (lambda (item) (symbol-name (cdr item)))
-  :preview (lambda (item)
-             (list 'text
-                   (string-join (if (eq (cdr item) 'function)
-                                    (help--function-lines (car item))
-                                    (help--variable-lines (car item)))
-                                "\n")
-                   nil (car item)))
-  :action (lambda (item how)
+(defun spyglass--help-items (kinds)
+  "The functions and the variables, as KINDS lists them, each as (NAME . KIND)."
+  (append (if (memq 'function kinds)
+              (mapcar (lambda (name) (cons name 'function)) (all-functions))
+              nil)
+          (if (memq 'variable kinds)
+              (mapcar (lambda (name) (cons name 'variable)) (all-variables))
+              nil)))
+
+(defun spyglass--define-help (name title kinds)
+  "Define the source NAME, called TITLE, of the help pages of KINDS."
+  (spyglass-define-source name
+    :title title
+    :items (lambda () (spyglass--help-items kinds))
+    :icon (lambda (item)
             (if (eq (cdr item) 'function)
-                (help-function (car item))
-                (help-variable (car item)))))
+                (spyglass-icon "ƒ" "" 'spyglass-icon-lisp)
+                (spyglass-icon "ν" "" 'spyglass-icon-config)))
+    :annotate (lambda (item) (if (cdr kinds) (symbol-name (cdr item)) ""))
+    :preview (lambda (item)
+               (list 'text
+                     (string-join (if (eq (cdr item) 'function)
+                                      (help--function-lines (car item))
+                                      (help--variable-lines (car item)))
+                                  "\n")
+                     nil (car item)))
+    :action (lambda (item how)
+              (if (eq (cdr item) 'function)
+                  (help-function (car item))
+                  (help-variable (car item))))))
+
+(spyglass--define-help 'help "Help" '(function variable))
+(spyglass--define-help 'functions "Functions" '(function))
+(spyglass--define-help 'variables "Variables" '(variable))
 
 (defcommand spyglass-help () nil
   "Describe a function or a variable chosen in a picker, its page in the
 preview."
   (spyglass-pick 'help))
+
+(defcommand spyglass-describe-function () nil
+  "Describe a function chosen in a picker, its page in the preview."
+  (spyglass-pick 'functions))
+
+(defcommand spyglass-describe-variable () nil
+  "Describe a variable chosen in a picker, its page in the preview."
+  (spyglass-pick 'variables))
 
 ;; ---------------------------------------------------------------------------
 ;; Manual pages

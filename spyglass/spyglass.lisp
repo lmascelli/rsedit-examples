@@ -2,21 +2,29 @@
 ;;;
 ;;; (require 'spyglass) loads the picker, the sources it ships and the start
 ;;; page; `spyglass-mode' then puts the pickers on keys of their own, under
-;;; `spyglass-prefix', and in place of a few of the editor's, as
-;;; `spyglass-replace-keys' lists. User manual: the `spyglass' page.
+;;; `spyglass-prefix', and on the keys of the editor's commands they stand
+;;; for, as `spyglass-replace-commands' lists. User manual: the `spyglass'
+;;; page.
 
 (require 'spyglass-core)
 (require 'spyglass-sources)
 (require 'spyglass-dashboard)
 
-(defvar spyglass-replace-keys
-  '(("C-x b" spyglass-buffers)
-    ("M-g r" spyglass-recent-files)
-    ("C-x p f" spyglass-find-files)
-    ("M-s l" spyglass-lines)
-    ("C-c t" spyglass-themes))
-  "The keys `spyglass-mode' gives to the pickers in place of what they run
-without it, as (KEY COMMAND); nil leaves the editor's keys alone.")
+(defvar spyglass-replace-commands
+  '((switch-to-buffer-prompt . spyglass-buffers)
+    (find-recent-file . spyglass-recent-files)
+    (project-find-file . spyglass-find-files)
+    (occur . spyglass-lines)
+    (imenu . spyglass-definitions)
+    (command-execute-prompt . spyglass-commands)
+    (describe-function . spyglass-describe-function)
+    (describe-variable . spyglass-describe-variable)
+    (manpage-prompt . spyglass-manuals)
+    (theme-list . spyglass-themes))
+  "The editor's commands whose keys `spyglass-mode' gives to a picker, as
+(COMMAND . PICKER): every key of the global keymap that runs COMMAND when
+the mode is turned on runs PICKER until it is turned off. nil leaves the
+editor's keys alone.")
 
 (setq spyglass--replaced nil) ; (KEY . WHAT-IT-RAN) of the keys taken
 
@@ -32,31 +40,55 @@ nil."
               target))
         nil)))
 
+(defun spyglass--keys-of (command)
+  "The keys of the global keymap that run COMMAND, with nothing else."
+  (let ((keys nil))
+    (dolist (key (where-is command))
+      (if (eq (spyglass--global-binding key) command)
+          (setq keys (cons key keys))))
+    (reverse keys)))
+
+(defun spyglass--take-keys ()
+  "Give the keys of the commands of `spyglass-replace-commands' to their
+pickers, and remember what each ran."
+  (dolist (pair spyglass-replace-commands)
+    (dolist (key (spyglass--keys-of (car pair)))
+      (unless (assoc key spyglass--replaced)
+        (setq spyglass--replaced (cons (cons key (car pair)) spyglass--replaced))
+        (define-key nil key (cdr pair))))))
+
+(defun spyglass--give-keys-back ()
+  "Put back what the keys taken ran, unless they were bound to something
+else since."
+  (dolist (old spyglass--replaced)
+    (let ((now (spyglass--global-binding (car old)))
+          (picker (cdr (assq (cdr old) spyglass-replace-commands))))
+      (if (or (null picker) (eq now picker))
+          (define-key nil (car old) (cdr old)))))
+  (setq spyglass--replaced nil))
+
+(setq spyglass--on nil)
+
 (defcommand spyglass-mode (&optional arg) ("P")
   "Turn on, or off, the pickers' keys: the prefix `spyglass-prefix', C-c f,
-and the keys of `spyglass-replace-keys'. With no argument the other way from
-how it is, with a positive one on, with zero or a negative one off.
+and the keys of the editor's commands listed in `spyglass-replace-commands',
+which run the picker that stands for each while the mode is on. With no
+argument the other way from how it is, with a positive one on, with zero or
+a negative one off.
 
 Example:
   (spyglass-mode 1)"
-  (let ((on (cond ((null arg) (null spyglass--replaced))
+  (let ((on (cond ((null arg) (not spyglass--on))
                   ((and (numberp arg) (<= arg 0)) nil)
                   (t t))))
     (if on
         (progn
           (spyglass-setup-keys)
-          (unless spyglass--replaced
-            (dolist (binding spyglass-replace-keys)
-              (setq spyglass--replaced
-                    (cons (cons (car binding) (spyglass--global-binding (car binding)))
-                          spyglass--replaced))
-              (define-key nil (car binding) (nth 1 binding)))
-            (if (null spyglass--replaced) (setq spyglass--replaced '(none)))))
-        (progn
+          (unless spyglass--on (spyglass--take-keys)))
+        (when spyglass--on
           (condition-case nil (define-key nil spyglass-prefix nil) (error nil))
-          (dolist (old spyglass--replaced)
-            (unless (eq old 'none) (define-key nil (car old) (cdr old))))
-          (setq spyglass--replaced nil)))
+          (spyglass--give-keys-back)))
+    (setq spyglass--on on)
     (message "spyglass-mode %s" (if on "on" "off"))
     on))
 

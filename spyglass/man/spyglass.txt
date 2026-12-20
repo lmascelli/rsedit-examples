@@ -10,6 +10,8 @@ SYNOPSIS
     (spyglass-definitions)
     (spyglass-commands)
     (spyglass-help)
+    (spyglass-describe-function)
+    (spyglass-describe-variable)
     (spyglass-manuals)
     (spyglass-themes)
     (spyglass-dashboard)
@@ -31,10 +33,11 @@ SYNOPSIS
     spyglass-selection-caret
     spyglass-icons
     spyglass-preview-line-numbers
+    spyglass-preview-delay
     spyglass-show-hints
     spyglass-adapt-to-theme
     spyglass-prefix
-    spyglass-replace-keys
+    spyglass-replace-commands
     spyglass-dashboard-items
     spyglass-dashboard-logo
 
@@ -80,10 +83,28 @@ THE PICKERS
         C-c f t    spyglass-themes          the themes, tried as you move
         C-c f s    spyglass                 the pickers themselves
 
-    The keys are those of `spyglass-mode', under `spyglass-prefix'. The
-    mode also gives a few of the editor's keys to the pickers, as
-    `spyglass-replace-keys' lists: C-x b, M-g r, C-x p f, M-s l and
-    C-c t. (spyglass-mode -1) gives them back.
+    The keys are those of `spyglass-mode', under `spyglass-prefix'.
+
+    The mode also takes the keys of the editor's commands a picker stands
+    for, as `spyglass-replace-commands' pairs them: whatever key of the
+    global keymap runs one of these when the mode is turned on runs its
+    picker instead, C-x b or a key of your own alike.
+
+        switch-to-buffer-prompt    spyglass-buffers            C-x b
+        find-recent-file           spyglass-recent-files       M-g r
+        project-find-file          spyglass-find-files         C-x p f
+        occur                      spyglass-lines              M-s o
+        imenu                      spyglass-definitions        M-g i
+        command-execute-prompt     spyglass-commands           M-x
+        describe-function          spyglass-describe-function  C-h f
+        describe-variable          spyglass-describe-variable  C-h v
+        manpage-prompt             spyglass-manuals            C-h m
+        theme-list                 spyglass-themes             C-c t
+
+    A prefix argument typed before M-x is the command's, as without the
+    mode. (spyglass-mode -1) gives the keys back, but for one bound to
+    something else meanwhile. A key bound to a command after the mode was
+    turned on keeps it: turn the mode off and on again to take it too.
 
     The theme picker draws the whole editor in the theme selected, its
     preview a sample of Rust; Return keeps it and Escape puts back the
@@ -109,7 +130,10 @@ KEYS IN A PICKER
         <esc>  C-g          close the picker
 
     Every other key edits the prompt, as in any prompt, and the prefixes
-    keep theirs. Leaving the picker for another window, with C-x o or the
+    keep theirs. While a key is held down only the list follows it: the
+    preview, the frames and a theme being tried catch up once no key has
+    come for `spyglass-preview-delay' seconds, 0.05; 0 draws them at
+    every move. Leaving the picker for another window, with C-x o or the
     mouse, closes it. The frame of the list shows the
     keys that open the selection, as the space on it allows.
 
@@ -213,7 +237,16 @@ EXAMPLES
     The pickers under another prefix, and the editor's keys left alone:
 
         (setq spyglass-prefix "C-c s")
-        (setq spyglass-replace-keys nil)
+        (setq spyglass-replace-commands nil)
+        (spyglass-mode 1)
+
+    Every key of the editor's, but M-x, which stays the editor's own:
+
+        (let ((kept nil))
+          (dolist (pair spyglass-replace-commands)
+            (unless (eq (car pair) 'command-execute-prompt)
+              (setq kept (cons pair kept))))
+          (setq spyglass-replace-commands (reverse kept)))
         (spyglass-mode 1)
 
     A picker of the colours, which writes the one chosen at point:

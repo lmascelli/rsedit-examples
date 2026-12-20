@@ -28,10 +28,14 @@ Then, in `init.lisp`:
 
 ```lisp
 (require 'spyglass)
-(spyglass-mode 1)                 ; C-c f f, C-c f b, C-c f t, ...
+(spyglass-mode 1)                 ; C-c f f, C-c f b, ... and C-x b, M-x, C-h f, ...
 (spyglass-dashboard-at-startup)
 (select-theme 'spyglass-dusk)
 ```
+
+`spyglass-mode` also gives the keys of the editor's own commands to the
+pickers that stand for them -- C-x b, M-x, C-h f, C-x p f and the others
+`spyglass-replace-commands` lists -- and gives them back when turned off.
 
 Everything else -- the keys, the layouts, the faces and how to write a
 picker of your own -- is in the manual page, `C-h m spyglass`, which is

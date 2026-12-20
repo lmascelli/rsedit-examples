@@ -65,6 +65,12 @@ nerd, those of a Nerd Font, which the terminal or --font must have; nil, none.")
   "The largest file, in bytes, the preview reads; a larger one says its size
 instead.")
 
+(defvar spyglass-preview-delay 0.05
+  "Seconds without a key after which the preview, the frames and the
+source follow a selection moved; 0 makes them follow at every move. While
+a key is held down only the list moves, and the rest catches up when it is
+let go.")
+
 (defvar spyglass-show-hints t
   "Whether the frame of the list shows the keys that open the selection.")
 
@@ -347,6 +353,10 @@ Defining a source again replaces it."
 (setq spyglass--opened nil)          ; the buffers opened, oldest first
 (setq spyglass--file-cache nil)      ; (PATH . LINES) of the last file read
 (setq spyglass--origin nil)          ; the buffer the picker was opened from
+(setq spyglass--rows nil)            ; (INDEX START END HANDLES) of each row drawn
+(setq spyglass--drawn nil)           ; (OFFSET COUNT) of the rows drawn
+(setq spyglass--handles nil)         ; the overlays made for the row being drawn
+(setq spyglass--generation 0)        ; counts the moves, for `spyglass--settle-if'
 
 (defun spyglass-origin ()
   "The buffer the open picker, or the last one, was opened from."
@@ -402,12 +412,19 @@ Defining a source again replaces it."
         ((<= (string-width text) width) text)
         (t (concat (spyglass--take text (- width 1)) "…"))))
 
+(defun spyglass--overlay (start end face priority)
+  "Draw START to END in FACE, and remember the overlay in `spyglass--handles',
+so that a row can be drawn again on its own."
+  (let ((handle (make-overlay start end face priority 'spyglass)))
+    (if handle (setq spyglass--handles (cons handle spyglass--handles)))
+    handle))
+
 (defun spyglass--emit (text face &optional priority)
   "Insert TEXT at point, drawn in FACE when FACE is not nil."
   (let ((start (point)))
     (insert text)
     (if (and face (> (point) start))
-        (make-overlay start (point) face (or priority 10) 'spyglass))))
+        (spyglass--overlay start (point) face (or priority 10)))))
 
 ;; ---------------------------------------------------------------------------
 ;; Layout
@@ -643,14 +660,14 @@ or it fails."
         (dolist (at (spyglass--positions text))
           (let ((on (+ at shift)))
             (if (and (>= on (if (eq shift 0) 0 1)) (< on (length shown)))
-                (make-overlay (+ text-start on) (+ text-start on 1)
-                              (if selected (spyglass--on-selection 'spyglass-match) 'spyglass-match)
-                              40 'spyglass))))))
+                (spyglass--overlay (+ text-start on) (+ text-start on 1)
+                                   (if selected (spyglass--on-selection 'spyglass-match) 'spyglass-match)
+                                   40))))))
     ;; Cells, not characters, are what is padded: wide letters count two.
     (insert (spyglass--spaces (- width lead (string-width shown) (string-width note) 1)))
     (spyglass--emit note (if selected (spyglass--on-selection 'spyglass-annotation) 'spyglass-annotation) 30)
     (insert " ")
-    (if selected (make-overlay start (point) 'spyglass-selection 20 'spyglass))))
+    (if selected (spyglass--overlay start (point) 'spyglass-selection 20))))
 
 (defun spyglass--clamp ()
   "Keep the selection on a candidate, and the rows shown around it."
@@ -669,6 +686,8 @@ or it fails."
       (set-buffer-read-only nil)
       (remove-overlays 'spyglass)
       (clear-buffer)
+      (setq spyglass--rows nil)
+      (setq spyglass--drawn (list spyglass--offset spyglass--count))
       (let* ((rect (spyglass--geo 'results))
              (width (nth 2 rect))
              (rows (nth 3 rect))
@@ -689,11 +708,67 @@ or it fails."
                 (let* ((index (if upside-down
                                   (+ spyglass--offset (- shown 1 row))
                                   (+ spyglass--offset row)))
-                       (item (nth (- index spyglass--offset) visible)))
+                       (item (nth (- index spyglass--offset) visible))
+                       (start (point)))
+                  (setq spyglass--handles nil)
                   (spyglass--row item width (= index spyglass--selected))
+                  (setq spyglass--rows
+                        (cons (list index start (point) spyglass--handles) spyglass--rows))
                   (if (< row (- shown 1)) (insert "\n")))))))
       (set-buffer-modified-p nil)
       (set-buffer-read-only t))))
+
+(defun spyglass--draw-row (index)
+  "Draw the row of the candidate INDEX again, as it is now, selected or
+not; nil when it is not on screen or no longer fits its place."
+  (let ((row (assoc index spyglass--rows)))
+    (when row
+      (with-current-buffer spyglass--results-buffer
+        (lambda ()
+          (set-buffer-read-only nil)
+          (dolist (handle (nth 3 row)) (delete-overlay handle))
+          (delete-region (nth 1 row) (nth 2 row))
+          (goto-char (nth 1 row))
+          (setq spyglass--handles nil)
+          (spyglass--row (nth index spyglass--matches) (nth 2 (spyglass--geo 'results))
+                         (= index spyglass--selected))
+          (let ((fits (= (point) (nth 2 row)))
+                (drawn (list index (nth 1 row) (point) spyglass--handles)))
+            (setq spyglass--rows
+                  (mapcar (lambda (other) (if (equal (car other) index) drawn other))
+                          spyglass--rows))
+            (set-buffer-modified-p nil)
+            (set-buffer-read-only t)
+            fits))))))
+
+(defun spyglass--show-selection (old)
+  "Show the selection moved from the candidate OLD: its row and the new one
+drawn again when the same rows are in view, the whole list otherwise. OLD's
+row is drawn even when the selection stayed, for a mark put on it."
+  (spyglass--clamp)
+  (unless (and (equal spyglass--drawn (list spyglass--offset spyglass--count))
+               (spyglass--draw-row old)
+               (or (= old spyglass--selected) (spyglass--draw-row spyglass--selected)))
+    (spyglass--draw-results)))
+
+(defun spyglass--settle ()
+  "Bring the preview, the frames and the source up to the selection."
+  (when spyglass--active
+    (spyglass--draw-preview)
+    (spyglass--draw-backdrop)
+    (spyglass--moved)))
+
+(defun spyglass--settle-if (generation)
+  "`spyglass--settle', unless the selection moved again since GENERATION."
+  (if (= generation spyglass--generation) (spyglass--settle)))
+
+(defun spyglass--settle-later ()
+  "Settle once no key has come for `spyglass-preview-delay' seconds, so that
+the moves of a key held down do not wait for a preview each."
+  (setq spyglass--generation (+ spyglass--generation 1))
+  (if (and (numberp spyglass-preview-delay) (> spyglass-preview-delay 0))
+      (run-with-idle-timer spyglass-preview-delay nil 'spyglass--settle-if spyglass--generation)
+      (spyglass--settle)))
 
 (defun spyglass-selected ()
   "The candidate selected in the open picker, or nil."
@@ -987,6 +1062,9 @@ prompt opens, but borderless: the backdrop frames it."
       (setq spyglass--file-cache nil)
       (setq spyglass--marks nil)
       (setq spyglass--previewed 'none)
+      (setq spyglass--rows nil)
+      (setq spyglass--drawn nil)
+      (setq spyglass--generation (+ spyglass--generation 1))
       (if (and cancelled (spyglass--option source :on-cancel))
           (condition-case err
               (funcall (spyglass--option source :on-cancel))
@@ -1040,8 +1118,8 @@ the picker when the focus left it."
                  (let ((typed (spyglass--typed)))
                    (unless (equal typed spyglass--input)
                      (spyglass--match typed)
-                     (spyglass--redraw)
-                     (spyglass--moved))))
+                     (spyglass--draw-results)
+                     (spyglass--settle-later))))
                 ((not (member here spyglass--opened))
                  (spyglass--close t))
                 (t nil)))
@@ -1068,9 +1146,10 @@ typed."
 (defun spyglass--move (delta)
   "Move the selection DELTA candidates down the list, from the best."
   (when (> spyglass--count 0)
-    (setq spyglass--selected (max 0 (min (- spyglass--count 1) (+ spyglass--selected delta))))
-    (spyglass--redraw)
-    (spyglass--moved)))
+    (let ((old spyglass--selected))
+      (setq spyglass--selected (max 0 (min (- spyglass--count 1) (+ spyglass--selected delta))))
+      (spyglass--show-selection old)
+      (spyglass--settle-later))))
 
 (defun spyglass--visual (delta)
   "DELTA as the rows on screen go: upside down, down is towards the best."
