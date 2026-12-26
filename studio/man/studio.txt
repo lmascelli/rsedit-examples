@@ -98,10 +98,9 @@ DESCRIPTION
 
 INSTALLING
     The plugin is the folder studio of the rsedit-examples repository.
-    It needs spyglass, the folder next to it: link both into the plugins
-    folder of the data directory, and load studio from init.lisp:
+    Link it into the plugins folder of the data directory, and load it
+    from init.lisp:
 
-        ln -s ~/src/rsedit-examples/spyglass ~/.local/share/rsedit/plugins/
         ln -s ~/src/rsedit-examples/studio ~/.local/share/rsedit/plugins/
 
         (require 'studio)

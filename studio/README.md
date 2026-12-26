@@ -21,15 +21,13 @@ editor look and behave like the graphical workbench editors:
 `studio-mode` turns all of it on and off; turned off, it gives back every
 key and setting it took.
 
-Quick Open and the search are pickers of [spyglass](../spyglass), which
-studio needs.
+Quick Open and the search are pickers of `spyglass`, a module of the editor.
 
 ## Installing
 
-Link both plugins into the `plugins` folder of the editor's data directory:
+Link the plugin into the `plugins` folder of the editor's data directory:
 
 ```sh
-ln -s "$PWD/spyglass" ~/.local/share/rsedit/plugins/spyglass
 ln -s "$PWD/studio" ~/.local/share/rsedit/plugins/studio
 ```
 

@@ -5,7 +5,7 @@
 
 use risp::{EvalError, LispExp};
 use rsedit_core::{
-    DATA_DIR, EditorState, Env, GapBuffer, Parser, RenderableWindowView, create_global_env, eval,
+    DATA_DIR, EditorState, Env, GapBuffer, Parser, create_global_env, eval,
     isolate_config_for_tests,
 };
 use std::path::{Path, PathBuf};
@@ -20,11 +20,7 @@ pub const H: usize = 36;
 /// directory, in the order it searches them.
 const MODULE_KINDS: [&str; 3] = ["base", "features", "languages"];
 
-pub fn eval_str(
-    src: &str,
-    env: &Arc<Env<Ctx>>,
-    ctx: &Ctx,
-) -> Result<LispExp<Ctx>, EvalError<Ctx>> {
+pub fn eval_str(src: &str, env: &Arc<Env<Ctx>>, ctx: &Ctx) -> Result<LispExp<Ctx>, EvalError<Ctx>> {
     let ast = Parser::new(&format!("(progn {src})"))
         .next()
         .expect("test source must parse");
@@ -89,18 +85,4 @@ fn default_init() -> String {
     );
     let path = config.join("init.lisp");
     std::fs::read_to_string(&path).unwrap_or_else(|why| panic!("{}: {why}", path.display()))
-}
-
-/// The floating windows on screen whose buffers NAMED says are wanted, from
-/// the bottom one to the top one.
-pub fn floats(
-    ctx: &Ctx,
-    env: &Arc<Env<Ctx>>,
-    named: impl Fn(&str) -> bool,
-) -> Vec<RenderableWindowView> {
-    ctx.snapshot(env, W, H)
-        .views
-        .into_iter()
-        .filter(|view| named(&view.buffer_name))
-        .collect()
 }

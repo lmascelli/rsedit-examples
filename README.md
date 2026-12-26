@@ -3,8 +3,11 @@ A collection of examples of plugins for rsedit
 
 | Plugin | What it does |
 | --- | --- |
-| [`spyglass`](spyglass) | Fuzzy pickers in framed floating windows with a live preview, search as you type, a start page and a theme |
-| [`studio`](studio) | The look and the keys of the graphical workbench editors: an explorer, a terminal panel, a tab for each file, Quick Open, a dark theme (needs `spyglass`) |
+| [`studio`](studio) | The look and the keys of the graphical workbench editors: an explorer, a terminal panel, a tab for each file, Quick Open, a dark theme |
+
+`spyglass`, the fuzzy pickers that were here, comes with the editor now: see
+`C-h m spyglass`. If you had it as a plugin, take it out of the `plugins`
+folder, or it is loaded in place of the editor's own.
 
 ## Installing a plugin
 
@@ -14,7 +17,7 @@ Each folder at the top of this repository is a plugin: link it into the
 
 ```sh
 mkdir -p ~/.local/share/rsedit/plugins
-ln -s "$PWD/spyglass" ~/.local/share/rsedit/plugins/spyglass
+ln -s "$PWD/studio" ~/.local/share/rsedit/plugins/studio
 ```
 
 ## Tests

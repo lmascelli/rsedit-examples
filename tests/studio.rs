@@ -1,10 +1,9 @@
-//! The studio plugin, loaded with spyglass, which it needs, as the editor
-//! loads them: the keys and the look `studio-mode' takes and gives back, the
-//! explorer, the panel, a tab for each file, the editing commands, Quick Open
-//! and the manual page.
+//! The studio plugin, loaded as the editor loads it: the keys and the look
+//! `studio-mode' takes and gives back, the explorer, the panel, a tab for
+//! each file, the editing commands, Quick Open and the manual page.
 mod common;
 
-use common::{Ctx, editor_with, plugin_dir, run};
+use common::{Ctx, editor, plugin_dir, run};
 use risp::LispExp;
 use rsedit_core::Env;
 use std::path::PathBuf;
@@ -14,7 +13,7 @@ use std::sync::Arc;
 /// a shell: a buffer of role terminal named *term*, shown where the focus
 /// is, which the tests can rename as a shell names its terminal.
 fn studio() -> (Ctx, Arc<Env<Ctx>>) {
-    let (ctx, env) = editor_with(&["studio", "spyglass"]);
+    let (ctx, env) = editor("studio");
     run(
         r#"(require 'studio)
            (defun term (&optional arg)
@@ -60,7 +59,7 @@ fn path(root: &std::path::Path, file: &str) -> String {
 
 #[test]
 fn the_mode_takes_the_keys_and_the_look_and_gives_them_back() {
-    let (ctx, env) = editor_with(&["studio", "spyglass"]);
+    let (ctx, env) = editor("studio");
     run("(require 'studio)", &env, &ctx);
     let probe = r#"(list (key-binding "C-s") (key-binding "C-c") (key-binding "<backspace>")
                          (key-binding "C-j") current-theme mode-line-format tab-bar-show
